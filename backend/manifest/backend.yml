@@ -1,0 +1,64 @@
+name: FlavorFiesta
+description: A platform to discover and share amazing recipes.
+
+features:
+  authentication:
+    user_entity: User
+    jwt_secret: env(JWT_SECRET)
+
+entities:
+  User:
+    properties:
+      name: string(required=true)
+      email: string(unique=true, required=true)
+      password: password
+      role:
+        type: enum
+        values: [Admin, User]
+        default: User
+    relationships:
+      - type: hasMany
+        entity: Recipe
+      - type: hasMany
+        entity: Review
+
+  Recipe:
+    properties:
+      title: string(required=true)
+      description: string(required=true)
+      ingredients:
+        type: array
+        items: string
+      instructions: string(required=true)
+      prepTime: number # in minutes
+      cookTime: number # in minutes
+      imageUrl: file
+    relationships:
+      - type: belongsTo
+        entity: User
+        foreignKey: authorId
+      - type: hasMany
+        entity: Review
+    access_policies:
+      - role: Admin
+        permissions: [create, read, update, delete]
+      - role: User
+        permissions: [create, read]
+        # Users can only update/delete their own recipes, this logic is handled in the frontend by checking authorId
+
+  Review:
+    properties:
+      rating: number(required=true) # 1 to 5
+      comment: string
+    relationships:
+      - type: belongsTo
+        entity: User
+        foreignKey: userId
+      - type: belongsTo
+        entity: Recipe
+        foreignKey: recipeId
+    access_policies:
+      - role: Admin
+        permissions: [create, read, update, delete]
+      - role: User
+        permissions: [create, read]
